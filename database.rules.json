@@ -1,0 +1,91 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "users": {
+      ".read": "root.child('users/'+auth.uid+'/role').val() === 'admin'",
+      "$uid": {
+        ".read": "auth.uid === $uid",
+        ".write": "root.child('users/'+auth.uid+'/role').val() === 'admin' || (auth.uid === $uid && !data.exists() && newData.child('role').val() === 'conducteur' && newData.child('actif').val() === true && !newData.child('badgeId').exists())"
+      }
+    },
+
+    "badges": {
+      ".read": "root.child('users/'+auth.uid+'/role').val().matches(/^(admin|staff|device)$/)",
+      ".write": "root.child('users/'+auth.uid+'/role').val().matches(/^(admin|staff)$/)",
+      "$uid": {
+        ".read": "root.child('users/'+auth.uid+'/role').val() === 'device' || root.child('users/'+auth.uid+'/badgeId').val() === $uid"
+      }
+    },
+
+    "vehicules": {
+      ".read": "root.child('users/'+auth.uid+'/role').val().matches(/^(admin|staff)$/)",
+      ".write": "root.child('users/'+auth.uid+'/role').val().matches(/^(admin|staff)$/)",
+      "$id": {
+        ".read": "data.child('badgeId').exists() && data.child('badgeId').val() === root.child('users/'+auth.uid+'/badgeId').val()"
+      }
+    },
+
+    "places": {
+      ".read": "root.child('users/'+auth.uid+'/role').exists()",
+      ".write": "root.child('users/'+auth.uid+'/role').val() === 'device'"
+    },
+
+    "reservations": {
+      ".read": "root.child('users/'+auth.uid+'/role').exists()",
+      "$badge": {
+        ".write": "root.child('users/'+auth.uid+'/role').val() === 'device' || root.child('users/'+auth.uid+'/role').val().matches(/^(admin|staff)$/) || ($badge === root.child('users/'+auth.uid+'/badgeId').val() && newData.child('statut').val() !== 'utilisee')",
+        ".validate": "newData.hasChildren(['placeId', 'statut']) && newData.child('statut').val().matches(/^(active|annulee|utilisee)$/)"
+      }
+    },
+
+    "sejours": {
+      ".read": "root.child('users/'+auth.uid+'/role').val().matches(/^(admin|staff|device)$/)",
+      "$badge": {
+        ".read": "root.child('users/'+auth.uid+'/role').val() === 'device' || $badge === root.child('users/'+auth.uid+'/badgeId').val()",
+        ".write": "root.child('users/'+auth.uid+'/role').val() === 'device' || root.child('users/'+auth.uid+'/role').val().matches(/^(admin|staff)$/) || ($badge === root.child('users/'+auth.uid+'/badgeId').val() && data.child('statut').val() === 'en_cours' && newData.child('statut').val() === 'en_cours' && newData.child('paiement').val() === 'paye' && newData.child('entreeTs').val() === data.child('entreeTs').val())"
+      }
+    },
+
+    "paiements": {
+      ".read": "root.child('users/'+auth.uid+'/role').val() === 'admin'",
+      "$id": {
+        ".write": "!data.exists() && root.child('users/'+auth.uid+'/role').val().matches(/^(conducteur|staff|admin)$/)"
+      }
+    },
+
+    "acces": {
+      ".indexOn": ["badgeId"],
+      ".read": "root.child('users/'+auth.uid+'/role').val().matches(/^(admin|staff)$/) || (query.orderByChild === 'badgeId' && query.equalTo === root.child('users/'+auth.uid+'/badgeId').val() && query.limitToLast <= 100)",
+      "$id": {
+        ".read": "data.child('badgeId').exists() && data.child('badgeId').val() === root.child('users/'+auth.uid+'/badgeId').val()",
+        ".write": "root.child('users/'+auth.uid+'/role').val() === 'device' && !data.exists()",
+        ".validate": "newData.hasChildren(['badgeId', 'type', 'ts'])"
+      }
+    },
+
+    "equipements": {
+      ".read": "root.child('users/'+auth.uid+'/role').val().matches(/^(admin|staff)$/)",
+      ".write": "root.child('users/'+auth.uid+'/role').val() === 'device'"
+    },
+
+    "alertes": {
+      ".read": "root.child('users/'+auth.uid+'/role').val().matches(/^(admin|staff)$/)",
+      ".write": "root.child('users/'+auth.uid+'/role').val() === 'device' || root.child('users/'+auth.uid+'/role').val() === 'admin'"
+    },
+
+    "tarifs": {
+      ".read": "root.child('users/'+auth.uid+'/role').exists()",
+      ".write": "root.child('users/'+auth.uid+'/role').val() === 'admin'"
+    },
+
+    "photos": {
+      "$uid": {
+        ".read": "auth.uid === $uid || root.child('users/'+auth.uid+'/role').val() === 'admin'",
+        ".write": "auth.uid === $uid",
+        ".validate": "newData.isString() && newData.val().length < 200000"
+      }
+    }
+  }
+}
